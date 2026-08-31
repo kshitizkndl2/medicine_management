@@ -1,0 +1,33 @@
+{
+  "name": "arogya-pharmacy-web",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "eslint .",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@reduxjs/toolkit": "2.11.2",
+    "@tanstack/react-query": "5.100.9",
+    "lucide-react": "0.468.0",
+    "nepali-date-converter": "3.4.0",
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
+    "react-redux": "9.2.0",
+    "react-router-dom": "7.18.2",
+    "write-excel-file": "^2.3.10"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.2.2",
+    "@types/node": "24.10.1",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "6.0.1",
+    "tailwindcss": "4.2.2",
+    "typescript": "6.0.3",
+    "vite": "8.2.2"
+  }
+}

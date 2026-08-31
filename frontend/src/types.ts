@@ -1,0 +1,10 @@
+export type Role = "admin";
+export interface User { id:string; username:string; full_name:string; role:Role; permissions:string[] }
+export interface AuditEvent { id:string; actor_id:string; actor_name:string; actor_username:string; actor_role:string; action:string; entity_type:string; entity_id:string; details?:string; occurred_at:string }
+export interface AuthResponse { access_token:string; token_type:string; user:User }
+export interface Dashboard { medicine_count:number; total_units:number; low_stock_count:number; expiring_batch_count:number; expired_medicine_count:number; today_sale_count:number; today_revenue:string; today_sold_medicine_ids:string[]; today_sold_quantities:Record<string,number> }
+export interface Medicine { id:string; code:string; generic_name:string; brand_name?:string; strength:string; base_uom:string; reorder_level:number; sale_price:string; cold_chain_required:boolean; min_temperature_c?:string; max_temperature_c?:string; is_active:boolean }
+export interface InventoryRow { batch_id:string; medicine_id:string; medicine_code:string; medicine_name:string; brand_name?:string; strength:string; base_uom:string; batch_number:string; expiry_date:string; supplier_name:string; purchase_location:string; unit_cost:string; purchased_quantity:number; purchase_total:string; purchased_at:string; purchase_list_number:number; sale_price:string; on_hand_quantity:number; disposition:"released"|"quarantined"|"recalled"; reorder_level:number; cold_chain_required:boolean }
+export interface SaleLine { id:string; medicine_id:string; medicine_name:string; base_uom:string; batch_number:string; quantity:number; unit_price:string; line_total:string }
+export interface SaleCustomer { customer_name:string|null; phone_number:string|null; address:string|null }
+export interface Sale { id:string; sale_number:string; pharmacist_id:string; pharmacist_name:string; payment_method:string; subtotal_amount:string; discount_amount:string; total_amount:string; cost_amount:string|null; profit_amount:string|null; sold_at:string; sales_list_number:number; customer:SaleCustomer|null; lines:SaleLine[] }

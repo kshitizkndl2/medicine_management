@@ -1,0 +1,33 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: pharmacy
+      POSTGRES_USER: pharmacy
+      POSTGRES_PASSWORD: pharmacy
+    volumes:
+      - /Users/kshitiz/Desktop/medicine_data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pharmacy"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+asyncpg://pharmacy:pharmacy@db:5432/pharmacy
+      JWT_SECRET: ${JWT_SECRET:-replace-this-before-production-with-a-long-random-secret}
+      CORS_ORIGINS: http://localhost:8080
+      COOKIE_SECURE: "false"
+      AUTO_CREATE_TABLES: "false"
+      AUTO_SEED: "false"
+    depends_on:
+      db:
+        condition: service_healthy
+  web:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+

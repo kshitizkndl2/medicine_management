@@ -1,0 +1,9 @@
+name: medicine-management
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - nodejs>=22.12,<23
+  - pip
+  - pip:
+      - -r requirements.txt

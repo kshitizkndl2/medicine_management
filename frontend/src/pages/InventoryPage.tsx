@@ -58,7 +58,7 @@ export function InventoryPage() {
   };
   const saveMedicine = useMutation({
     mutationFn: () => {
-      const {is_active, ...createFields} = medicineForm;
+      const createFields = {...medicineForm, is_active: undefined};
       return api<Medicine>(editingMedicine ? `/medicines/${editingMedicine}` : "/medicines", {
         method: editingMedicine ? "PUT" : "POST",
         body: JSON.stringify(editingMedicine ? medicineForm : createFields),

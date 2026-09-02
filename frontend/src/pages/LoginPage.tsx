@@ -12,8 +12,8 @@ export function LoginPage() {
   const {t} = useLanguage();
   const user = useAppSelector(state => state.auth.user);
   const dispatch = useAppDispatch();
-  const [username, setUsername] = useState("admin");
-  const [password, setPassword] = useState("Admin123!");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -43,7 +43,7 @@ export function LoginPage() {
       <div className="my-auto max-w-xl"><HeartPulse className="mb-6" size={48}/><h1 className="text-4xl font-bold leading-tight">{t("Buy, manage and sell medicine with confidence.")}</h1><p className="mt-5 max-w-md text-lg leading-8 text-emerald-50/65">{t("Direct batch entry, clear supplier details, FEFO sales, and complete sales history.")}</p><div className="mt-10 flex gap-8 text-sm text-emerald-50/60"><span className="flex gap-2"><ShieldCheck size={18}/>{t("Admin protected")}</span><span className="flex gap-2"><LockKeyhole size={18}/>{t("Stock safe")}</span></div></div>
     </section>
     <section className="relative flex items-center justify-center bg-[#f6f8f7] p-6">
-      <div className="absolute right-6 top-5"><LanguageSelector/></div><div className="w-full max-w-md"><h2 className="text-3xl font-bold">{t("Admin sign in")}</h2><p className="mt-2 text-slate-500">{t("Sign in to manage the complete pharmacy.")}</p><form onSubmit={submit} className="mt-8 space-y-5"><div><label className="label">{t("Username")}</label><input className="field" value={username} onChange={event=>setUsername(event.target.value)}/></div><div><label className="label">{t("Password")}</label><input className="field" type="password" value={password} onChange={event=>setPassword(event.target.value)}/></div>{error&&<p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}<button className="btn-primary w-full" disabled={busy}>{busy?t("Signing in…"):t("Sign in as Admin")}</button></form><p className="mt-8 text-xs text-slate-400">{t("Default local account: admin / Admin123!")}</p></div>
+      <div className="absolute right-6 top-5"><LanguageSelector/></div><div className="w-full max-w-md"><h2 className="text-3xl font-bold">{t("Admin sign in")}</h2><p className="mt-2 text-slate-500">{t("Sign in to manage the complete pharmacy.")}</p><form onSubmit={submit} className="mt-8 space-y-5"><div><label className="label">{t("Username")}</label><input className="field" autoComplete="username" value={username} onChange={event=>setUsername(event.target.value)}/></div><div><label className="label">{t("Password")}</label><input className="field" type="password" autoComplete="current-password" value={password} onChange={event=>setPassword(event.target.value)}/></div>{error&&<p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}<button className="btn-primary w-full" disabled={busy}>{busy?t("Signing in…"):t("Sign in as Admin")}</button></form></div>
     </section>
   </div>;
 }

@@ -206,9 +206,7 @@ async def update_purchased_batch(
     return batch
 
 
-async def delete_purchased_batch(
-    session: AsyncSession, batch_id: uuid.UUID, actor: User
-) -> None:
+async def delete_purchased_batch(session: AsyncSession, batch_id: uuid.UUID, actor: User) -> None:
     initial_batch = await session.get(Batch, batch_id)
     if not initial_batch:
         raise HTTPException(status_code=404, detail="Batch not found")
@@ -275,9 +273,7 @@ async def delete_purchased_batch(
     await session.delete(batch)
 
 
-async def delete_medicine(
-    session: AsyncSession, medicine_id: uuid.UUID, actor: User
-) -> None:
+async def delete_medicine(session: AsyncSession, medicine_id: uuid.UUID, actor: User) -> None:
     medicine = await session.get(Medicine, medicine_id)
     if not medicine:
         raise HTTPException(status_code=404, detail="Medicine not found")
@@ -483,9 +479,7 @@ async def delete_sale_line(
             detail="Sold item stock could not be restored because inventory is incomplete",
         )
     stock = await session.scalar(
-        select(BatchStock)
-        .where(BatchStock.batch_id == removed_line.batch_id)
-        .with_for_update()
+        select(BatchStock).where(BatchStock.batch_id == removed_line.batch_id).with_for_update()
     )
     if not stock:
         raise HTTPException(
@@ -518,9 +512,7 @@ async def delete_sale_line(
     session.add(reversal)
     await session.flush()
     unit_cost = (
-        removed_line.cost_total / removed_line.quantity
-        if removed_line.quantity
-        else Decimal("0")
+        removed_line.cost_total / removed_line.quantity if removed_line.quantity else Decimal("0")
     )
     session.add(
         InventoryTransactionLine(
@@ -539,9 +531,7 @@ async def delete_sale_line(
     cost = sum((line.cost_total for line in remaining_lines), Decimal("0")).quantize(
         Decimal("0.01")
     )
-    discount_amount = min(
-        financial.discount_amount.quantize(Decimal("0.01")), subtotal
-    )
+    discount_amount = min(financial.discount_amount.quantize(Decimal("0.01")), subtotal)
     total = (subtotal - discount_amount).quantize(Decimal("0.01"))
     profit = (total - cost).quantize(Decimal("0.01"))
     sale.total_amount = total
@@ -608,9 +598,7 @@ async def delete_sale(session: AsyncSession, sale_id: uuid.UUID, actor: User) ->
 
     restored_by_batch: dict[uuid.UUID, int] = {}
     for line in lines:
-        restored_by_batch[line.batch_id] = (
-            restored_by_batch.get(line.batch_id, 0) + line.quantity
-        )
+        restored_by_batch[line.batch_id] = restored_by_batch.get(line.batch_id, 0) + line.quantity
     batch_ids = sorted(restored_by_batch, key=str)
     stocks = (
         list(

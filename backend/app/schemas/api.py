@@ -130,9 +130,9 @@ class SaleItemCreate(APIModel):
 
 
 class SaleCustomerDetails(APIModel):
-    customer_name: str | None = Field(default=None, max_length=160)
-    phone_number: str | None = Field(default=None, max_length=30)
-    address: str | None = Field(default=None, max_length=240)
+    customer_name: str = Field(min_length=1, max_length=160)
+    phone_number: str = Field(min_length=1, max_length=30)
+    address: str = Field(min_length=1, max_length=240)
 
     @field_validator("customer_name", "phone_number", "address", mode="before")
     @classmethod
@@ -188,11 +188,11 @@ class SaleResponse(APIModel):
     subtotal_amount: Decimal
     discount_amount: Decimal
     total_amount: Decimal
-    cost_amount: Decimal | None
-    profit_amount: Decimal | None
+    cost_amount: Decimal
+    profit_amount: Decimal
     sold_at: datetime
     sales_list_number: int
-    customer: SaleCustomerDetails | None
+    customer: SaleCustomerDetails
     lines: list[SaleLineResponse]
 
 

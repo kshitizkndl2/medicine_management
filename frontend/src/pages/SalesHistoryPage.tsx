@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileSpreadsheet, Trash2 } from "lucide-react";
 import { api } from "../lib/api";
@@ -88,15 +88,13 @@ export function SalesHistoryPage() {
     }
   };
   const allSales = query.data ?? [];
-  const sales = useMemo(() => {
-    const normalizedClient = clientName.trim().toLowerCase();
-    const normalizedCode = saleCode.trim().toLowerCase();
-    return allSales.filter(sale =>
-      (!normalizedClient || (sale.customer?.customer_name ?? "").toLowerCase().includes(normalizedClient))
-      && (!saleDate || pharmacyDate(sale.sold_at) === saleDate)
-      && (!normalizedCode || sale.sale_number.toLowerCase().includes(normalizedCode))
-    );
-  }, [allSales, clientName, saleCode, saleDate]);
+  const normalizedClient = clientName.trim().toLowerCase();
+  const normalizedCode = saleCode.trim().toLowerCase();
+  const sales = allSales.filter(sale =>
+    (!normalizedClient || (sale.customer?.customer_name ?? "").toLowerCase().includes(normalizedClient))
+    && (!saleDate || pharmacyDate(sale.sold_at) === saleDate)
+    && (!normalizedCode || sale.sale_number.toLowerCase().includes(normalizedCode))
+  );
   if (query.isLoading) return <Loading/>;
   if (query.error) return <ErrorBox error={query.error}/>;
   const groups = groupHistory(sales, sale => sale.sales_list_number);

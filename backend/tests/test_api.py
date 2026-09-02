@@ -2,6 +2,7 @@ from decimal import Decimal
 
 from fastapi.testclient import TestClient
 
+from app.core.rate_limit import LoginRateLimiter
 from app.main import app
 from app.services.queries import history_list_number
 
@@ -36,6 +37,16 @@ def test_history_lists_contain_90_records() -> None:
     assert history_list_number(91) == 2
     assert history_list_number(180) == 2
     assert history_list_number(181) == 3
+
+
+async def test_login_rate_limiter_blocks_and_can_be_cleared() -> None:
+    limiter = LoginRateLimiter(attempts=2, window_seconds=60)
+    key = limiter.key("127.0.0.1", "admin")
+    assert await limiter.register(key) is None
+    assert await limiter.register(key) is None
+    assert await limiter.register(key) is not None
+    await limiter.clear(key)
+    assert await limiter.register(key) is None
 
 
 def test_only_admin_can_sign_in_and_admin_has_every_workflow() -> None:
@@ -172,9 +183,7 @@ def test_admin_sale_is_idempotent_and_reduces_stock() -> None:
         )
         assert restored_total == initial_total
         audit = client.get("/api/audit/inventory", headers=admin).json()
-        deletion_event = next(
-            event for event in audit if event["entity_id"] == first.json()["id"]
-        )
+        deletion_event = next(event for event in audit if event["entity_id"] == first.json()["id"])
         assert deletion_event["action"] == "sale.deleted"
         assert deletion_event["actor_username"] == "admin"
         assert first.json()["sale_number"] in deletion_event["details"]
@@ -233,14 +242,10 @@ def test_admin_can_remove_one_sold_item_and_totals_are_recalculated() -> None:
         )
         assert sale_response.status_code == 201
         sale = sale_response.json()
-        first_line = next(
-            line for line in sale["lines"] if line["medicine_id"] == first["id"]
-        )
+        first_line = next(line for line in sale["lines"] if line["medicine_id"] == first["id"])
         assert first_line["id"]
 
-        removed = client.delete(
-            f"/api/sales/{sale['id']}/lines/{first_line['id']}", headers=admin
-        )
+        removed = client.delete(f"/api/sales/{sale['id']}/lines/{first_line['id']}", headers=admin)
         assert removed.status_code == 204
         updated = next(
             item
@@ -255,16 +260,14 @@ def test_admin_can_remove_one_sold_item_and_totals_are_recalculated() -> None:
         assert Decimal(str(updated["profit_amount"])) == Decimal("0.00")
 
         inventory = client.get("/api/inventory", headers=admin).json()
-        assert sum(
-            row["on_hand_quantity"]
-            for row in inventory
-            if row["medicine_id"] == first["id"]
-        ) == 10
-        assert sum(
-            row["on_hand_quantity"]
-            for row in inventory
-            if row["medicine_id"] == second["id"]
-        ) == 9
+        assert (
+            sum(row["on_hand_quantity"] for row in inventory if row["medicine_id"] == first["id"])
+            == 10
+        )
+        assert (
+            sum(row["on_hand_quantity"] for row in inventory if row["medicine_id"] == second["id"])
+            == 9
+        )
         audit = client.get("/api/audit/inventory", headers=admin).json()
         line_event = next(event for event in audit if event["entity_id"] == first_line["id"])
         assert line_event["action"] == "sale.line_deleted"
@@ -273,19 +276,24 @@ def test_admin_can_remove_one_sold_item_and_totals_are_recalculated() -> None:
         assert "profit 12.00 to 0.00" in line_event["details"]
 
         remaining_line = updated["lines"][0]
-        assert client.delete(
-            f"/api/sales/{sale['id']}/lines/{remaining_line['id']}", headers=admin
-        ).status_code == 204
+        assert (
+            client.delete(
+                f"/api/sales/{sale['id']}/lines/{remaining_line['id']}", headers=admin
+            ).status_code
+            == 204
+        )
         assert all(
-            item["id"] != sale["id"]
-            for item in client.get("/api/sales", headers=admin).json()
+            item["id"] != sale["id"] for item in client.get("/api/sales", headers=admin).json()
         )
         restored_inventory = client.get("/api/inventory", headers=admin).json()
-        assert sum(
-            row["on_hand_quantity"]
-            for row in restored_inventory
-            if row["medicine_id"] == second["id"]
-        ) == 10
+        assert (
+            sum(
+                row["on_hand_quantity"]
+                for row in restored_inventory
+                if row["medicine_id"] == second["id"]
+            )
+            == 10
+        )
 
 
 def test_admin_can_manage_batches_and_sold_batch_history_is_protected() -> None:
@@ -330,9 +338,7 @@ def test_admin_can_manage_batches_and_sold_batch_history_is_protected() -> None:
             "quantity": batch["on_hand_quantity"],
             "disposition": batch["disposition"],
         }
-        moved = client.put(
-            f"/api/batches/{batch['batch_id']}", headers=admin, json=update_payload
-        )
+        moved = client.put(f"/api/batches/{batch['batch_id']}", headers=admin, json=update_payload)
         assert moved.status_code == 200
         assert moved.json()["medicine_id"] == second["id"]
 
@@ -387,9 +393,7 @@ def test_admin_inventory_deletion_is_audited() -> None:
         audit = client.get("/api/audit/inventory", headers=admin)
         assert audit.status_code == 200
         relevant = [
-            event
-            for event in audit.json()
-            if event["entity_id"] in {medicine_id, batch_id}
+            event for event in audit.json() if event["entity_id"] in {medicine_id, batch_id}
         ]
         assert {event["action"] for event in relevant} >= {
             "medicine.created",

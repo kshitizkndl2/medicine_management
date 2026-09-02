@@ -4,11 +4,12 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 import jwt
-from fastapi import APIRouter, Cookie, HTTPException, Response, status
+from fastapi import APIRouter, Cookie, HTTPException, Request, Response, status
 from sqlalchemy import select, update
 
 from app.api.deps import CurrentUser, SessionDep
 from app.core.config import settings
+from app.core.rate_limit import LoginRateLimiter
 from app.core.security import (
     create_access_token,
     create_refresh_token,
@@ -22,6 +23,7 @@ from app.schemas.api import AuthResponse, LoginRequest, UserResponse
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 REFRESH_COOKIE = "pharmacy_refresh"
+login_limiter = LoginRateLimiter(settings.login_attempts, settings.login_window_seconds)
 
 
 def user_response(user: User) -> UserResponse:
@@ -53,7 +55,21 @@ def is_expired(value: datetime) -> bool:
 
 
 @router.post("/login", response_model=AuthResponse)
-async def login(payload: LoginRequest, response: Response, session: SessionDep) -> AuthResponse:
+async def login(
+    payload: LoginRequest,
+    request: Request,
+    response: Response,
+    session: SessionDep,
+) -> AuthResponse:
+    client_ip = request.client.host if request.client else "unknown"
+    limit_key = login_limiter.key(client_ip, payload.username)
+    retry_after = await login_limiter.register(limit_key)
+    if retry_after is not None:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many sign-in attempts; try again later",
+            headers={"Retry-After": str(retry_after)},
+        )
     user = await session.scalar(select(User).where(User.username == payload.username.lower()))
     if (
         not user
@@ -65,6 +81,7 @@ async def login(payload: LoginRequest, response: Response, session: SessionDep) 
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid username or password"
         )
 
+    await login_limiter.clear(limit_key)
     jti = secrets.token_hex(24)
     session.add(
         RefreshSession(

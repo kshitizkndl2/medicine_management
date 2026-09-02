@@ -110,7 +110,11 @@ async def sale_response(
         sales_list_number = history_list_number(sale_ids.index(sale.id) + 1)
     seller = await session.scalar(select(User.full_name).where(User.id == sale.pharmacist_id))
     customer = await session.get(SaleCustomer, sale.id)
+    if not customer:
+        raise RuntimeError(f"Sale {sale.id} is missing required customer details")
     financial = await session.get(SaleFinancial, sale.id)
+    if not financial:
+        raise RuntimeError(f"Sale {sale.id} is missing required financial details")
     rows = (
         await session.execute(
             select(SaleLine, Medicine.generic_name, Medicine.base_uom, Batch.batch_number)
@@ -126,11 +130,11 @@ async def sale_response(
         pharmacist_id=sale.pharmacist_id,
         pharmacist_name=seller or "Unknown seller",
         payment_method=sale.payment_method,
-        subtotal_amount=financial.subtotal_amount if financial else sale.total_amount,
-        discount_amount=financial.discount_amount if financial else Decimal("0"),
+        subtotal_amount=financial.subtotal_amount,
+        discount_amount=financial.discount_amount,
         total_amount=sale.total_amount,
-        cost_amount=financial.cost_amount if financial else None,
-        profit_amount=financial.profit_amount if financial else None,
+        cost_amount=financial.cost_amount,
+        profit_amount=financial.profit_amount,
         sold_at=sale.sold_at,
         sales_list_number=sales_list_number,
         customer=customer,
@@ -217,8 +221,8 @@ async def dashboard_response(session: AsyncSession) -> DashboardResponse:
         expiring_batch_count=len(
             {
                 row.medicine_id
-            for row in inventory
-            if today <= row.expiry_date <= expiring_cutoff and row.on_hand_quantity > 0
+                for row in inventory
+                if today <= row.expiry_date <= expiring_cutoff and row.on_hand_quantity > 0
             }
         ),
         expired_medicine_count=len(

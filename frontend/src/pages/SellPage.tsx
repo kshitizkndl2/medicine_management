@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -62,6 +62,14 @@ export function SellPage() {
     if (!search) return products;
     return products.filter(product => product.name.toLowerCase().includes(search));
   }, [medicineSearch, products]);
+  const updateCart = (nextCart: Record<string, number>) => {
+    const nextSubtotal = products.reduce(
+      (sum, product) => sum + (nextCart[product.id] ?? 0) * product.price,
+      0,
+    );
+    setCart(nextCart);
+    setDiscountAmount(current => roundToTwo(Math.min(nextSubtotal, current)));
+  };
 
   const sale = useMutation({
     mutationFn: () => api<Sale>("/sales", {
@@ -99,9 +107,6 @@ export function SellPage() {
     const amount = roundToTwo(Math.min(subtotal, Math.max(0, Number(rawValue) || 0)));
     setDiscountAmount(amount);
   };
-  useEffect(() => {
-    setDiscountAmount(current => roundToTwo(Math.min(subtotal, current)));
-  }, [subtotal]);
   const total = subtotal - discountAmount;
   const customerComplete = customer.customer_name.trim().length >= 2
     && customer.phone_number.trim().length >= 5
@@ -143,7 +148,7 @@ export function SellPage() {
           {visibleProducts.map(product => <div className="rounded-xl border border-slate-100 p-4" key={product.id}>
             <b>{product.name}</b>
             <p className="text-xs text-slate-400">{product.strength} · {t("{count} {unit} available", {count: product.available, unit: t(product.uom)})}</p>
-            <div className="mt-4 flex items-center justify-between"><b className="text-brand-700">{money(product.price)}</b><button className="btn-primary px-3 py-2" disabled={product.available === 0} onClick={() => setCart({...cart, [product.id]:Math.min((cart[product.id] ?? 0) + 1, product.available)})}><Plus size={16}/>{t("Add")}</button></div>
+            <div className="mt-4 flex items-center justify-between"><b className="text-brand-700">{money(product.price)}</b><button className="btn-primary px-3 py-2" disabled={product.available === 0} onClick={() => updateCart({...cart, [product.id]:Math.min((cart[product.id] ?? 0) + 1, product.available)})}><Plus size={16}/>{t("Add")}</button></div>
           </div>)}
           {!visibleProducts.length && <div className="py-10 text-center text-sm text-slate-400 sm:col-span-2 lg:col-span-3">{t("No medicine matches “{search}”.", {search: medicineSearch.trim()})}</div>}
         </div>
@@ -153,8 +158,8 @@ export function SellPage() {
         <div className="mt-5 rounded-xl border border-slate-100 bg-slate-50 p-4"><h3 className="text-sm font-bold">{t("Customer details")}</h3><p className="mt-1 text-xs text-slate-500">{t("All customer fields are required.")}</p><div className="mt-3 space-y-3"><div><label className="label">{t("Customer name")}</label><input className="field" required minLength={2} maxLength={160} placeholder={t("Full name")} value={customer.customer_name} onChange={event=>setCustomer({...customer,customer_name:event.target.value})}/></div><div><label className="label">{t("Phone number")}</label><input className="field" required minLength={5} maxLength={30} type="tel" placeholder={t("Phone number")} value={customer.phone_number} onChange={event=>setCustomer({...customer,phone_number:event.target.value})}/></div><div><label className="label">{t("Address")}</label><textarea className="field resize-none" required minLength={2} maxLength={240} rows={2} placeholder={t("Customer address")} value={customer.address} onChange={event=>setCustomer({...customer,address:event.target.value})}/></div></div></div>
         <div className="my-5 space-y-3">
           {selectedProducts.map(product => <div className="rounded-xl bg-slate-50 p-3" key={product.id}>
-            <div className="flex justify-between"><b className="text-sm">{product.name}</b><button onClick={() => {const next={...cart};delete next[product.id];setCart(next)}}><Trash2 size={15}/></button></div>
-            <div className="mt-3 flex items-center justify-between"><div className="flex items-center gap-2"><button className="grid size-7 place-items-center rounded-lg bg-white" onClick={() => setCart({...cart, [product.id]:Math.max(1, cart[product.id] - 1)})}><Minus size={14}/></button><b>{cart[product.id]}</b><button className="grid size-7 place-items-center rounded-lg bg-white" onClick={() => setCart({...cart, [product.id]:Math.min(cart[product.id] + 1, product.available)})}><Plus size={14}/></button></div><b>{money(cart[product.id] * product.price)}</b></div>
+            <div className="flex justify-between"><b className="text-sm">{product.name}</b><button onClick={() => {const next={...cart};delete next[product.id];updateCart(next)}}><Trash2 size={15}/></button></div>
+            <div className="mt-3 flex items-center justify-between"><div className="flex items-center gap-2"><button className="grid size-7 place-items-center rounded-lg bg-white" onClick={() => updateCart({...cart, [product.id]:Math.max(1, cart[product.id] - 1)})}><Minus size={14}/></button><b>{cart[product.id]}</b><button className="grid size-7 place-items-center rounded-lg bg-white" onClick={() => updateCart({...cart, [product.id]:Math.min(cart[product.id] + 1, product.available)})}><Plus size={14}/></button></div><b>{money(cart[product.id] * product.price)}</b></div>
           </div>)}
           {!selectedProducts.length && <p className="py-8 text-center text-sm text-slate-400">{t("Add medicine to begin.")}</p>}
         </div>

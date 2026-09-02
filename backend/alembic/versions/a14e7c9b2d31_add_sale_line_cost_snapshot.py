@@ -32,13 +32,9 @@ def upgrade() -> None:
         """
     )
     op.alter_column("sale_lines", "cost_total", nullable=False)
-    op.create_check_constraint(
-        "ck_sale_line_cost_nonnegative", "sale_lines", "cost_total >= 0"
-    )
+    op.create_check_constraint("ck_sale_line_cost_nonnegative", "sale_lines", "cost_total >= 0")
 
 
 def downgrade() -> None:
-    op.drop_constraint(
-        "ck_sale_line_cost_nonnegative", "sale_lines", type_="check"
-    )
+    op.drop_constraint("ck_sale_line_cost_nonnegative", "sale_lines", type_="check")
     op.drop_column("sale_lines", "cost_total")

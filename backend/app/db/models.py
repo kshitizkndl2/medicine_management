@@ -138,7 +138,10 @@ class BatchStock(Base):
 
 class Sale(Base):
     __tablename__ = "sales"
-    __table_args__ = (CheckConstraint("total_amount >= 0", name="ck_sale_total_nonnegative"),)
+    __table_args__ = (
+        CheckConstraint("total_amount >= 0", name="ck_sale_total_nonnegative"),
+        CheckConstraint("payment_method IN ('cash', 'online')", name="ck_sale_payment_method"),
+    )
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     sale_number: Mapped[str] = mapped_column(String(40), unique=True, index=True)
     pharmacist_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
@@ -150,21 +153,24 @@ class Sale(Base):
 
 class SaleCustomer(Base):
     __tablename__ = "sale_customers"
+    __table_args__ = (
+        CheckConstraint("BTRIM(customer_name) <> ''", name="ck_sale_customer_name_present"),
+        CheckConstraint("BTRIM(phone_number) <> ''", name="ck_sale_customer_phone_present"),
+        CheckConstraint("BTRIM(address) <> ''", name="ck_sale_customer_address_present"),
+    )
     sale_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("sales.id", ondelete="CASCADE"), primary_key=True
     )
-    customer_name: Mapped[str | None] = mapped_column(String(160))
-    phone_number: Mapped[str | None] = mapped_column(String(30))
-    address: Mapped[str | None] = mapped_column(String(240))
+    customer_name: Mapped[str] = mapped_column(String(160))
+    phone_number: Mapped[str] = mapped_column(String(30))
+    address: Mapped[str] = mapped_column(String(240))
 
 
 class SaleFinancial(Base):
     __tablename__ = "sale_financials"
     __table_args__ = (
         CheckConstraint("subtotal_amount >= 0", name="ck_sale_financial_subtotal_nonnegative"),
-        CheckConstraint(
-            "discount_amount >= 0", name="ck_sale_financial_discount_nonnegative"
-        ),
+        CheckConstraint("discount_amount >= 0", name="ck_sale_financial_discount_nonnegative"),
         CheckConstraint(
             "discount_amount <= subtotal_amount",
             name="ck_sale_financial_discount_not_above_subtotal",

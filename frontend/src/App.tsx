@@ -1,17 +1,18 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Navigate, NavLink, Outlet, Route, Routes } from "react-router-dom";
 import { BarChart3, ClipboardList, History, LogOut, Menu, Package, Pill, ShoppingCart } from "lucide-react";
 
 import { LanguageSelector, Loading } from "./components";
 import { useLanguage } from "./i18n";
 import { api, refreshSession, setAccessToken } from "./lib/api";
-import { AuditLogPage } from "./pages/AuditLogPage";
-import { DashboardPage } from "./pages/DashboardPage";
-import { InventoryPage } from "./pages/InventoryPage";
-import { LoginPage } from "./pages/LoginPage";
-import { SalesHistoryPage } from "./pages/SalesHistoryPage";
-import { SellPage } from "./pages/SellPage";
 import { authenticated, signedOut, useAppDispatch, useAppSelector } from "./store";
+
+const AuditLogPage = lazy(() => import("./pages/AuditLogPage").then(module => ({default: module.AuditLogPage})));
+const DashboardPage = lazy(() => import("./pages/DashboardPage").then(module => ({default: module.DashboardPage})));
+const InventoryPage = lazy(() => import("./pages/InventoryPage").then(module => ({default: module.InventoryPage})));
+const LoginPage = lazy(() => import("./pages/LoginPage").then(module => ({default: module.LoginPage})));
+const SalesHistoryPage = lazy(() => import("./pages/SalesHistoryPage").then(module => ({default: module.SalesHistoryPage})));
+const SellPage = lazy(() => import("./pages/SellPage").then(module => ({default: module.SellPage})));
 
 const nav = [
   {to: "/", label: "Overview", icon: BarChart3, permission: "dashboard.read"},
@@ -65,5 +66,5 @@ export function App() {
     }).catch(() => dispatch(signedOut()));
   }, [dispatch]);
   if (!ready) return <Loading/>;
-  return <Routes><Route path="/login" element={<LoginPage/>}/><Route element={<Protected/>}><Route element={<Shell/>}><Route index element={<DashboardPage/>}/><Route element={<Protected permission="inventory.read"/>}><Route path="inventory" element={<InventoryPage/>}/></Route><Route element={<Protected permission="sales.create"/>}><Route path="sell" element={<SellPage/>}/></Route><Route element={<Protected permission="sales.read"/>}><Route path="sales" element={<SalesHistoryPage/>}/></Route><Route element={<Protected permission="audit.read"/>}><Route path="audit" element={<AuditLogPage/>}/></Route></Route></Route><Route path="*" element={<Navigate to="/" replace/>}/></Routes>;
+  return <Suspense fallback={<Loading/>}><Routes><Route path="/login" element={<LoginPage/>}/><Route element={<Protected/>}><Route element={<Shell/>}><Route index element={<DashboardPage/>}/><Route element={<Protected permission="inventory.read"/>}><Route path="inventory" element={<InventoryPage/>}/></Route><Route element={<Protected permission="sales.create"/>}><Route path="sell" element={<SellPage/>}/></Route><Route element={<Protected permission="sales.read"/>}><Route path="sales" element={<SalesHistoryPage/>}/></Route><Route element={<Protected permission="audit.read"/>}><Route path="audit" element={<AuditLogPage/>}/></Route></Route></Route><Route path="*" element={<Navigate to="/" replace/>}/></Routes></Suspense>;
 }

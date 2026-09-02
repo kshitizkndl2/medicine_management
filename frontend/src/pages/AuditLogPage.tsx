@@ -33,7 +33,14 @@ export function AuditLogPage() {
       description={t("Admin-only history of medicine, purchased-batch, and sale deletion activity.")}
     />
     <section className="card overflow-hidden">
-      <div className="overflow-x-auto">
+      <div className="divide-y divide-slate-100 md:hidden">
+        {events.data?.map(event => <article className="space-y-3 p-4" key={event.id}>
+          <div className="flex flex-col gap-2 min-[400px]:flex-row min-[400px]:items-start min-[400px]:justify-between"><div><b>{t(event.actor_name)}</b><span className="block break-all text-xs text-slate-400">@{event.actor_username}</span></div><span className="badge w-fit bg-brand-50 text-brand-700">{t(actionLabels[event.action] ?? event.action)}</span></div>
+          <p className="break-words text-sm">{localizedAuditDetails(event, language)}</p>
+          <p className="text-xs text-slate-400">{dateTime(event.occurred_at)}</p>
+        </article>)}
+      </div>
+      <div className="hidden overflow-x-auto md:block">
         <table className="w-full min-w-[820px]">
           <thead className="bg-slate-50"><tr><th>{t("Date and time")}</th><th>{t("Changed by")}</th><th>{t("Action")}</th><th>{t("Details")}</th></tr></thead>
           <tbody>{events.data?.map(event => <tr key={event.id}>

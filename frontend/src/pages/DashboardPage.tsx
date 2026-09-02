@@ -170,10 +170,10 @@ export function DashboardPage() {
 
   return <>
     <PageHeader title={t("Pharmacy overview")} description={t("Today's revenue: {amount}", {amount: money(d.today_revenue)})}/>
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+    <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3 2xl:grid-cols-6">
       {stats.map(({filter, label, value, icon: Icon}) => <button
         aria-pressed={stockFilter === filter}
-        className={`card cursor-pointer p-5 text-left transition hover:border-brand-500 hover:shadow-md ${stockFilter === filter ? "border-brand-500 ring-3 ring-brand-100" : ""}`}
+        className={`card cursor-pointer p-4 text-left transition hover:border-brand-500 hover:shadow-md sm:p-5 ${stockFilter === filter ? "border-brand-500 ring-3 ring-brand-100" : ""}`}
         key={filter}
         onClick={() => setStockFilter(filter)}
       ><div className="flex justify-between"><div><p className="text-sm text-slate-500">{label}</p><p className="mt-2 text-3xl font-bold">{value}</p></div><div className="grid size-10 place-items-center rounded-xl bg-brand-50 text-brand-700"><Icon size={20}/></div></div></button>)}
@@ -181,10 +181,10 @@ export function DashboardPage() {
     <div className="mt-6 grid gap-6 xl:grid-cols-2">
       <section className="card overflow-hidden">
         <div className="p-5"><h2 className="font-bold">{t("Medicine stock")}</h2><p className="text-sm text-slate-500">{t(filterDescriptions[stockFilter])}</p></div>
-        <table className="w-full"><thead className="bg-slate-50"><tr><th>{t("Medicine")}</th><th>{t("Supplier")}</th><th>{t("Expiry")}</th><th>{quantityHeading}</th></tr></thead><tbody>{visibleMedicines.map(summary => {const batch=displayedBatch(summary);return <tr key={summary.medicine.id}><td><b>{summary.medicine.generic_name}</b><span className="block text-xs text-slate-400">{summary.medicine.strength}{batch ? ` · ${batch.batch_number}` : ` · ${t("No batch")}`}</span></td><td>{batch?.supplier_name ?? "—"}</td><td>{batch ? date(batch.expiry_date) : "—"}</td><td><b>{displayedQuantity(summary)}</b> {t(summary.medicine.base_uom)}</td></tr>})}</tbody></table>
+        <div className="max-w-full overflow-x-auto overscroll-x-contain"><table className="w-full min-w-[620px]"><thead className="bg-slate-50"><tr><th>{t("Medicine")}</th><th>{t("Supplier")}</th><th>{t("Expiry")}</th><th>{quantityHeading}</th></tr></thead><tbody>{visibleMedicines.map(summary => {const batch=displayedBatch(summary);return <tr key={summary.medicine.id}><td><b>{summary.medicine.generic_name}</b><span className="block text-xs text-slate-400">{summary.medicine.strength}{batch ? ` · ${batch.batch_number}` : ` · ${t("No batch")}`}</span></td><td>{batch?.supplier_name ?? "—"}</td><td>{batch ? date(batch.expiry_date) : "—"}</td><td><b>{displayedQuantity(summary)}</b> {t(summary.medicine.base_uom)}</td></tr>})}</tbody></table></div>
         {!visibleMedicines.length && <Empty title={t("No matching medicines")} text={t(filterDescriptions[stockFilter])}/>} 
       </section>
-      <section className="card p-5"><h2 className="font-bold">{t("Recent sales")}</h2><p className="mb-4 text-sm text-slate-500">{t("Latest customers, sales, profit, and sale time")}</p>{sales.data?.slice(0,5).map(x=><div className="flex justify-between gap-4 border-b border-slate-100 py-3" key={x.id}><div><b>{x.customer?.customer_name || t("Walk-in customer")}</b><p className="text-xs text-slate-400">{x.sale_number} · {dateTime(x.sold_at)}</p></div><div className="text-right"><b>{money(x.total_amount)}</b><p className={`text-xs font-semibold ${Number(x.profit_amount ?? 0) < 0 ? "text-red-600" : "text-emerald-700"}`}>{x.profit_amount === null ? t("Profit not recorded") : t("Profit {amount}", {amount: money(x.profit_amount)})}</p></div></div>)}{sales.isError&&<p className="py-8 text-center text-sm text-slate-400">{t("Sales are visible to the administrator.")}</p>}</section>
+      <section className="card p-4 sm:p-5"><h2 className="font-bold">{t("Recent sales")}</h2><p className="mb-4 text-sm text-slate-500">{t("Latest customers, sales, profit, and sale time")}</p>{sales.data?.slice(0,5).map(x=><div className="flex min-w-0 flex-col gap-2 border-b border-slate-100 py-3 min-[440px]:flex-row min-[440px]:justify-between min-[440px]:gap-4" key={x.id}><div className="min-w-0"><b className="break-words">{x.customer?.customer_name || t("Walk-in customer")}</b><p className="break-all text-xs text-slate-400">{x.sale_number} · {dateTime(x.sold_at)}</p></div><div className="shrink-0 min-[440px]:text-right"><b>{money(x.total_amount)}</b><p className={`text-xs font-semibold ${Number(x.profit_amount ?? 0) < 0 ? "text-red-600" : "text-emerald-700"}`}>{x.profit_amount === null ? t("Profit not recorded") : t("Profit {amount}", {amount: money(x.profit_amount)})}</p></div></div>)}{sales.isError&&<p className="py-8 text-center text-sm text-slate-400">{t("Sales are visible to the administrator.")}</p>}</section>
     </div>
   </>;
 }

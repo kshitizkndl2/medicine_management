@@ -21,8 +21,44 @@ const ne: Record<string, string> = {
   "Admin": "प्रशासक",
   "System Administrator": "प्रणाली प्रशासक",
   "Sign out": "साइन आउट",
+  "Open menu": "मेनु खोल्नुहोस्",
+  "Close menu": "मेनु बन्द गर्नुहोस्",
+  "Main navigation": "मुख्य नेभिगेसन",
+  "Close": "बन्द गर्नुहोस्",
   "Loading…": "लोड हुँदैछ…",
   "Something went wrong": "केही समस्या भयो",
+  "Please check the entered information.": "कृपया प्रविष्ट गरिएको जानकारी जाँच गर्नुहोस्।",
+  "Cannot connect to the server. Please check the network and try again.": "सर्भरसँग जडान हुन सकेन। कृपया नेटवर्क जाँच गरी फेरि प्रयास गर्नुहोस्।",
+  "Request failed ({status})": "अनुरोध असफल भयो ({status})",
+  "This medicine batch already exists": "यो औषधि ब्याच पहिले नै अवस्थित छ।",
+  "Selected medicine not found": "छानिएको औषधि भेटिएन।",
+  "Batch stock not found": "ब्याचको मौज्दात भेटिएन।",
+  "A batch with sales history cannot be moved to another medicine": "बिक्री इतिहास भएको ब्याच अर्को औषधिमा सार्न सकिँदैन।",
+  "Batch not found": "ब्याच भेटिएन।",
+  "Inventory position is missing": "औषधिको मौज्दात स्थिति भेटिएन।",
+  "A purchased batch with sales history cannot be deleted": "बिक्री इतिहास भएको खरिद ब्याच मेटाउन सकिँदैन।",
+  "Medicine not found": "औषधि भेटिएन।",
+  "Delete this medicine's purchased batches before deleting the medicine": "औषधि मेटाउनुअघि यसका खरिद ब्याचहरू मेटाउनुहोस्।",
+  "Inventory is not configured for every item": "सबै वस्तुका लागि मौज्दात तयार गरिएको छैन।",
+  "Insufficient stock for {medicine}; nothing was sold": "{medicine} को मौज्दात पर्याप्त छैन; कुनै बिक्री भएन।",
+  "Discount amount cannot be greater than the sale subtotal": "छुट रकम बिक्री उपकुलभन्दा बढी हुन सक्दैन।",
+  "Sale not found": "बिक्री भेटिएन।",
+  "Sold item not found in this sale": "यो बिक्रीमा बिक्री गरिएको वस्तु भेटिएन।",
+  "Sold item stock could not be restored because inventory is incomplete": "मौज्दात अपूर्ण भएकाले बिक्री वस्तुको मौज्दात फिर्ता गर्न सकिएन।",
+  "Sold item stock could not be restored because its batch is missing": "सम्बन्धित ब्याच नभएकाले बिक्री वस्तुको मौज्दात फिर्ता गर्न सकिएन।",
+  "Sale totals could not be recalculated because financial details are missing": "वित्तीय विवरण नभएकाले बिक्रीको जम्मा रकम पुनः गणना गर्न सकिएन।",
+  "Sale stock could not be restored because inventory is incomplete": "मौज्दात अपूर्ण भएकाले बिक्रीको मौज्दात फिर्ता गर्न सकिएन।",
+  "Sale stock could not be restored because a purchased batch is missing": "खरिद ब्याच नभएकाले बिक्रीको मौज्दात फिर्ता गर्न सकिएन।",
+  "Medicine code already exists": "औषधि कोड पहिले नै अवस्थित छ।",
+  "Too many sign-in attempts; try again later": "धेरै पटक साइन इन प्रयास भयो; केही समयपछि फेरि प्रयास गर्नुहोस्।",
+  "Invalid username or password": "प्रयोगकर्ता नाम वा पासवर्ड मिलेन।",
+  "Refresh session not found": "लगइन सत्र भेटिएन।",
+  "Invalid refresh session": "लगइन सत्र मान्य छैन।",
+  "Refresh session expired": "लगइन सत्रको समय सकिएको छ।",
+  "Refresh token reuse detected; sessions revoked": "लगइन टोकन पुनः प्रयोग भएको भेटियो; सबै सत्र रद्द गरिए।",
+  "Refresh session revoked": "लगइन सत्र रद्द गरिएको छ।",
+  "Invalid or expired access token": "पहुँच टोकन मान्य छैन वा यसको समय सकिएको छ।",
+  "Permission denied": "अनुमति छैन।",
   "Pharmacy overview": "फार्मेसी अवलोकन",
   "Today's revenue: {amount}": "आजको आम्दानी: {amount}",
   "Medicines": "औषधिहरू",
@@ -189,6 +225,8 @@ const ne: Record<string, string> = {
   "Not recorded": "अभिलेख छैन",
   "Batch {batch} · {count} {unit}": "ब्याच {batch} · {count} {unit}",
   "Remove item": "वस्तु हटाउनुहोस्",
+  "Decrease quantity": "परिमाण घटाउनुहोस्",
+  "Increase quantity": "परिमाण बढाउनुहोस्",
   "Removing…": "हटाउँदैछ…",
   "Delete sale": "बिक्री मेटाउनुहोस्",
   "Delete {sale}? This permanently removes the sale and restores its sold quantities to the original purchased batches.": "{sale} मेटाउने? यसले बिक्री स्थायी रूपमा हटाएर बिक्री भएको परिमाण मूल खरिद ब्याचमा फर्काउँछ।",
@@ -339,6 +377,34 @@ function interpolate(value: string, values?: Values) {
 
 export function translate(key: string, language: Language, values?: Values) {
   return interpolate(language === "ne" ? (ne[key] ?? key) : key, values);
+}
+
+export function localizedErrorMessage(error: unknown, language: Language): string {
+  const message = error instanceof Error ? error.message : "Something went wrong";
+  const insufficientStock = /^Insufficient stock for (.+); nothing was sold$/.exec(message);
+  if (insufficientStock) {
+    return translate("Insufficient stock for {medicine}; nothing was sold", language, {
+      medicine: insufficientStock[1],
+    });
+  }
+
+  const requestFailure = /^Request failed \((\d+)\)$/.exec(message);
+  if (requestFailure) {
+    return translate("Request failed ({status})", language, {status: requestFailure[1]});
+  }
+
+  if (
+    message === "Failed to fetch"
+    || message === "Load failed"
+    || message.includes("NetworkError")
+  ) {
+    return translate(
+      "Cannot connect to the server. Please check the network and try again.",
+      language,
+    );
+  }
+
+  return translate(message, language);
 }
 
 interface LanguageContextValue {

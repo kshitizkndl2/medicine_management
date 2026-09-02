@@ -8,7 +8,9 @@ export function setAccessToken(value: string | null) { token = value; }
 
 async function parseError(response: Response) {
   const data = await response.json().catch(() => ({}));
-  return new Error(data.detail ?? `Request failed (${response.status})`);
+  if (typeof data.detail === "string") return new Error(data.detail);
+  if (Array.isArray(data.detail)) return new Error("Please check the entered information.");
+  return new Error(`Request failed (${response.status})`);
 }
 
 export async function refreshSession(): Promise<AuthResponse> {

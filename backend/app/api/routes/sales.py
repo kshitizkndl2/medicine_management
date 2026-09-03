@@ -5,7 +5,7 @@ from sqlalchemy import select
 
 from app.api.deps import SessionDep, require_permission
 from app.db.models import Sale, User
-from app.schemas.api import SaleCreate, SaleResponse
+from app.schemas.api import SaleCreate, SaleLineQuantityRemove, SaleResponse
 from app.services.inventory import create_sale, delete_sale, delete_sale_line
 from app.services.queries import history_list_number, sale_response
 
@@ -50,3 +50,14 @@ async def remove_sold_item(
     admin: User = Depends(require_permission("sales.create")),
 ) -> None:
     await delete_sale_line(session, sale_id, line_id, admin)
+
+
+@router.patch("/{sale_id}/lines/{line_id}", status_code=204)
+async def remove_sold_quantity(
+    sale_id: uuid.UUID,
+    line_id: uuid.UUID,
+    payload: SaleLineQuantityRemove,
+    session: SessionDep,
+    admin: User = Depends(require_permission("sales.create")),
+) -> None:
+    await delete_sale_line(session, sale_id, line_id, admin, quantity=payload.quantity)

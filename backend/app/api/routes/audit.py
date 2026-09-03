@@ -14,6 +14,7 @@ INVENTORY_ACTIONS = (
     "batch.purchased",
     "batch.updated",
     "batch.deleted",
+    "sale.line_quantity_removed",
     "sale.line_deleted",
     "sale.deleted",
 )

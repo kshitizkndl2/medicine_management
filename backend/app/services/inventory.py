@@ -445,6 +445,7 @@ async def delete_sale_line(
     sale_id: uuid.UUID,
     line_id: uuid.UUID,
     actor: User,
+    quantity: int | None = None,
 ) -> None:
     sale = await session.scalar(select(Sale).where(Sale.id == sale_id).with_for_update())
     if not sale:
@@ -464,7 +465,15 @@ async def delete_sale_line(
     if not removed_line:
         raise HTTPException(status_code=404, detail="Sold item not found in this sale")
 
-    if len(lines) == 1:
+    removed_quantity = removed_line.quantity if quantity is None else quantity
+    if removed_quantity > removed_line.quantity:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Removed quantity cannot be greater than the sold quantity",
+        )
+    remove_entire_line = removed_quantity == removed_line.quantity
+
+    if len(lines) == 1 and remove_entire_line:
         await delete_sale(session, sale_id, actor)
         return
 
@@ -500,7 +509,7 @@ async def delete_sale_line(
     previous_total = sale.total_amount
     previous_discount = financial.discount_amount
     previous_profit = financial.profit_amount
-    stock.on_hand_quantity += removed_line.quantity
+    stock.on_hand_quantity += removed_quantity
     stock.version += 1
 
     reversal = InventoryTransaction(
@@ -511,20 +520,26 @@ async def delete_sale_line(
     )
     session.add(reversal)
     await session.flush()
-    unit_cost = (
-        removed_line.cost_total / removed_line.quantity if removed_line.quantity else Decimal("0")
-    )
+    unit_cost = batch.unit_cost if batch else (removed_line.cost_total / removed_line.quantity)
     session.add(
         InventoryTransactionLine(
             transaction_id=reversal.id,
             batch_id=removed_line.batch_id,
-            quantity_delta=removed_line.quantity,
+            quantity_delta=removed_quantity,
             balance_after=stock.on_hand_quantity,
             unit_cost=unit_cost.quantize(Decimal("0.01")),
         )
     )
 
-    remaining_lines = [line for line in lines if line.id != removed_line.id]
+    if remove_entire_line:
+        remaining_lines = [line for line in lines if line.id != removed_line.id]
+    else:
+        removed_line.quantity -= removed_quantity
+        removed_line.line_total = (removed_line.unit_price * removed_line.quantity).quantize(
+            Decimal("0.01")
+        )
+        removed_line.cost_total = (unit_cost * removed_line.quantity).quantize(Decimal("0.01"))
+        remaining_lines = lines
     subtotal = sum((line.line_total for line in remaining_lines), Decimal("0")).quantize(
         Decimal("0.01")
     )
@@ -548,18 +563,19 @@ async def delete_sale_line(
     session.add(
         AuditEvent(
             actor_id=actor.id,
-            action="sale.line_deleted",
+            action=("sale.line_deleted" if remove_entire_line else "sale.line_quantity_removed"),
             entity_type="sale_line",
             entity_id=str(removed_line.id),
             details=(
-                f"Removed {removed_line.quantity} of {medicine_name}, batch {batch_number}, "
+                f"Removed {removed_quantity} of {medicine_name}, batch {batch_number}, "
                 f"from {sale.sale_number} for {customer_name}; restored stock; "
                 f"discount amount {previous_discount} to {discount_amount}; "
                 f"sale total {previous_total} to {total}; profit {previous_profit} to {profit}"
             ),
         )
     )
-    await session.delete(removed_line)
+    if remove_entire_line:
+        await session.delete(removed_line)
     await session.flush()
 
 

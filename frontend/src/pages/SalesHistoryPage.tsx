@@ -28,6 +28,7 @@ export function SalesHistoryPage() {
   const [clientName, setClientName] = useState("");
   const [saleDate, setSaleDate] = useState("");
   const [saleCode, setSaleCode] = useState("");
+  const [removeQuantities, setRemoveQuantities] = useState<Record<string, number>>({});
   const [exportingListNumber, setExportingListNumber] = useState<number | null>(null);
   const [exportError, setExportError] = useState<Error | null>(null);
   const query = useQuery({queryKey:["sales"], queryFn:() => api<Sale[]>("/sales")});
@@ -41,9 +42,17 @@ export function SalesHistoryPage() {
     },
   });
   const deleteSaleLine = useMutation({
-    mutationFn: ({saleId, lineId}: {saleId: string; lineId: string}) =>
-      api<void>(`/sales/${saleId}/lines/${lineId}`, {method:"DELETE"}),
-    onSuccess: () => {
+    mutationFn: ({saleId, lineId, quantity}: {saleId: string; lineId: string; quantity: number}) =>
+      api<void>(`/sales/${saleId}/lines/${lineId}`, {
+        method:"PATCH",
+        body:JSON.stringify({quantity}),
+      }),
+    onSuccess: (_, variables) => {
+      setRemoveQuantities(current => {
+        const next = {...current};
+        delete next[variables.lineId];
+        return next;
+      });
       queryClient.invalidateQueries({queryKey:["sales"]});
       queryClient.invalidateQueries({queryKey:["inventory"]});
       queryClient.invalidateQueries({queryKey:["dashboard"]});
@@ -56,12 +65,16 @@ export function SalesHistoryPage() {
     }
   };
   const removeSaleLine = (sale: Sale, line: SaleLine) => {
-    const lastItemWarning = sale.lines.length === 1
+    const quantity = removeQuantities[line.id] ?? 1;
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > line.quantity) return;
+    const lastItemWarning = sale.lines.length === 1 && quantity === line.quantity
       ? t("This is the last item, so the entire sale will be deleted.")
-      : t("The sale total, discount, cost, and profit will be recalculated.");
+      : quantity === line.quantity
+        ? t("The sale total, discount, cost, and profit will be recalculated.")
+        : t("The remaining sold quantity will stay on this sale, and its totals will be recalculated.");
     if (window.confirm(
       t("Remove {count} {unit} of {medicine} from {sale}? The quantity will be restored to batch {batch}. {warning}", {
-        count: line.quantity,
+        count: quantity,
         unit: t(line.base_uom),
         medicine: line.medicine_name,
         sale: sale.sale_number,
@@ -69,7 +82,7 @@ export function SalesHistoryPage() {
         warning: lastItemWarning,
       }),
     )) {
-      deleteSaleLine.mutate({saleId: sale.id, lineId: line.id});
+      deleteSaleLine.mutate({saleId: sale.id, lineId: line.id, quantity});
     }
   };
   const exportList = async (listNumber: number) => {
@@ -115,7 +128,11 @@ export function SalesHistoryPage() {
           const deletingLine = deleteSaleLine.isPending
             && deleteSaleLine.variables?.saleId === sale.id
             && deleteSaleLine.variables?.lineId === line.id;
-          return <div className="flex min-w-0 flex-col items-stretch gap-3 rounded-xl bg-slate-50 p-3 text-sm min-[440px]:flex-row min-[440px]:items-center min-[440px]:justify-between" key={line.id}><span className="min-w-0"><b className="break-words">{line.medicine_name}</b><span className="block break-all text-xs text-slate-400">{t("Batch {batch} · {count} {unit}", {batch: line.batch_number, count: line.quantity, unit: t(line.base_uom)})}</span></span><div className="flex shrink-0 items-center justify-between gap-3 min-[440px]:justify-end"><b>{money(line.line_total)}</b><button aria-label={t("Remove item")} className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50" disabled={deleteSaleLine.isPending || deleteSale.isPending} onClick={() => removeSaleLine(sale, line)} type="button"><Trash2 size={13}/>{t(deletingLine ? "Removing…" : "Remove item")}</button></div></div>;
+          const removeQuantity = removeQuantities[line.id] ?? 1;
+          const invalidQuantity = !Number.isInteger(removeQuantity)
+            || removeQuantity < 1
+            || removeQuantity > line.quantity;
+          return <div className="flex min-w-0 flex-col items-stretch gap-3 rounded-xl bg-slate-50 p-3 text-sm min-[440px]:flex-row min-[440px]:items-center min-[440px]:justify-between" key={line.id}><span className="min-w-0"><b className="break-words">{line.medicine_name}</b><span className="block break-all text-xs text-slate-400">{t("Batch {batch} · {count} {unit}", {batch: line.batch_number, count: line.quantity, unit: t(line.base_uom)})}</span></span><div className="flex min-w-0 flex-col gap-2 min-[440px]:items-end"><b>{money(line.line_total)}</b><div className="flex flex-wrap items-end gap-2"><label className="min-w-24"><span className="mb-1 block text-xs font-medium text-slate-500">{t("Quantity to remove")}</span><input aria-label={t("Quantity to remove")} className="field h-10 w-24 px-3 py-1.5" max={line.quantity} min={1} onChange={event => setRemoveQuantities(current => ({...current, [line.id]: Number(event.target.value)}))} step={1} type="number" value={removeQuantity}/></label><button aria-label={t("Remove quantity")} className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50" disabled={deleteSaleLine.isPending || deleteSale.isPending || invalidQuantity} onClick={() => removeSaleLine(sale, line)} type="button"><Trash2 size={13}/>{t(deletingLine ? "Removing quantity…" : "Remove quantity")}</button></div>{invalidQuantity && <span className="text-xs text-red-600">{t("Enter a quantity from 1 to {count}.", {count: line.quantity})}</span>}</div></div>;
         })}</div><div className="mt-4 flex justify-end border-t border-slate-100 pt-4"><button className="btn w-full border border-red-200 bg-white text-red-700 hover:bg-red-50 sm:w-auto" disabled={deleteSale.isPending && deleteSale.variables === sale.id || deleteSaleLine.isPending} onClick={() => removeSale(sale)}><Trash2 size={15}/>{t(deleteSale.isPending && deleteSale.variables === sale.id ? "Deleting…" : "Delete sale")}</button></div></article>)}
       </section>;
     })}{!sales.length && <div className="card"><Empty title={t("No matching sales")} text={t(hasFilters ? "Change or clear the filters to see other sales." : "Completed sales will appear here.")}/></div>}</div>

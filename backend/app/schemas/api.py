@@ -179,6 +179,10 @@ class SaleLineResponse(APIModel):
     line_total: Decimal
 
 
+class SaleLineQuantityRemove(APIModel):
+    quantity: int = Field(gt=0)
+
+
 class SaleResponse(APIModel):
     id: uuid.UUID
     sale_number: str

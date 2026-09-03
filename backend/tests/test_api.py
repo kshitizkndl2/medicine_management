@@ -296,6 +296,125 @@ def test_admin_can_remove_one_sold_item_and_totals_are_recalculated() -> None:
         )
 
 
+def test_admin_can_remove_part_of_a_sold_item_quantity() -> None:
+    with TestClient(app) as client:
+        admin = login(client)
+        paracetamol = client.post(
+            "/api/medicines",
+            headers=admin,
+            json=medicine_payload("PARTIAL-DEL-01", "Partial Paracetamol"),
+        ).json()
+        synex = client.post(
+            "/api/medicines",
+            headers=admin,
+            json=medicine_payload("PARTIAL-DEL-02", "Partial Synex"),
+        ).json()
+        for medicine, batch_number, unit_cost in (
+            (paracetamol, "PARTIAL-DEL-B01", 4),
+            (synex, "PARTIAL-DEL-B02", 7),
+        ):
+            response = client.post(
+                f"/api/medicines/{medicine['id']}/batches",
+                headers=admin,
+                json={
+                    "batch_number": batch_number,
+                    "expiry_date": "2032-12-31",
+                    "supplier_name": "Partial Removal Supplier",
+                    "purchase_location": "Kathmandu",
+                    "unit_cost": unit_cost,
+                    "quantity": 20,
+                    "disposition": "released",
+                },
+            )
+            assert response.status_code == 201
+
+        response = client.post(
+            "/api/sales",
+            headers=admin,
+            json={
+                "payment_method": "cash",
+                "idempotency_key": "pytest-partial-line-delete-001",
+                "discount_amount": 30,
+                "customer": {
+                    "customer_name": "Partial Removal Client",
+                    "phone_number": "9800000002",
+                    "address": "Kathmandu",
+                },
+                "items": [
+                    {"medicine_id": paracetamol["id"], "quantity": 15},
+                    {"medicine_id": synex["id"], "quantity": 15},
+                ],
+            },
+        )
+        assert response.status_code == 201
+        sale = response.json()
+        paracetamol_line = next(
+            line for line in sale["lines"] if line["medicine_id"] == paracetamol["id"]
+        )
+
+        removed = client.patch(
+            f"/api/sales/{sale['id']}/lines/{paracetamol_line['id']}",
+            headers=admin,
+            json={"quantity": 5},
+        )
+        assert removed.status_code == 204
+
+        updated = next(
+            item
+            for item in client.get("/api/sales", headers=admin).json()
+            if item["id"] == sale["id"]
+        )
+        updated_paracetamol = next(
+            line for line in updated["lines"] if line["medicine_id"] == paracetamol["id"]
+        )
+        updated_synex = next(
+            line for line in updated["lines"] if line["medicine_id"] == synex["id"]
+        )
+        assert updated_paracetamol["quantity"] == 10
+        assert Decimal(str(updated_paracetamol["line_total"])) == Decimal("100.00")
+        assert updated_synex["quantity"] == 15
+        assert Decimal(str(updated["subtotal_amount"])) == Decimal("250.00")
+        assert Decimal(str(updated["discount_amount"])) == Decimal("30.00")
+        assert Decimal(str(updated["total_amount"])) == Decimal("220.00")
+        assert Decimal(str(updated["cost_amount"])) == Decimal("145.00")
+        assert Decimal(str(updated["profit_amount"])) == Decimal("75.00")
+
+        inventory = client.get("/api/inventory", headers=admin).json()
+        assert (
+            sum(
+                row["on_hand_quantity"]
+                for row in inventory
+                if row["medicine_id"] == paracetamol["id"]
+            )
+            == 10
+        )
+        assert (
+            sum(row["on_hand_quantity"] for row in inventory if row["medicine_id"] == synex["id"])
+            == 5
+        )
+
+        excessive = client.patch(
+            f"/api/sales/{sale['id']}/lines/{paracetamol_line['id']}",
+            headers=admin,
+            json={"quantity": 11},
+        )
+        assert excessive.status_code == 422
+        assert excessive.json()["detail"] == (
+            "Removed quantity cannot be greater than the sold quantity"
+        )
+
+        audit = client.get("/api/audit/inventory", headers=admin).json()
+        event = next(
+            item
+            for item in audit
+            if item["action"] == "sale.line_quantity_removed"
+            and item["entity_id"] == paracetamol_line["id"]
+        )
+        assert "Removed 5 of Partial Paracetamol" in event["details"]
+        assert "sale total 270.00 to 220.00" in event["details"]
+        assert "profit 105.00 to 75.00" in event["details"]
+
+
 def test_admin_can_manage_batches_and_sold_batch_history_is_protected() -> None:
     with TestClient(app) as client:
         admin = login(client)

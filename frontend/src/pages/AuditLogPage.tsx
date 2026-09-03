@@ -13,6 +13,7 @@ const actionLabels: Record<string, string> = {
   "batch.purchased": "Added purchased batch",
   "batch.updated": "Edited purchased batch",
   "batch.deleted": "Deleted purchased batch",
+  "sale.line_quantity_removed": "Removed quantity from sale",
   "sale.line_deleted": "Removed item from sale",
   "sale.deleted": "Deleted sale",
 };
